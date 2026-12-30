@@ -123,6 +123,7 @@ pub fn encode_share_link(proxy: &Map) -> String {
         "anytls" => anytls(f),
         "naive" => naive(f),
         "mieru" => mieru(f),
+        "tsubasa" => tsubasa(f),
         _ => String::new(),
     }
 }
@@ -558,4 +559,21 @@ fn mieru(f: &Fields<'_>) -> String {
     let host = bracketed(&f.str("server")).to_string();
     let user = user_text(&f.str("username"), Some(&f.str("password")));
     share_url("mierus", Some(user), &host, &query, &f.str("name"))
+}
+
+fn tsubasa(f: &Fields<'_>) -> String {
+    let mut query = Query::new();
+    let obfs = f.str("obfs").to_ascii_lowercase();
+    if !obfs.is_empty() && obfs != "none" && obfs != "false" {
+        set(&mut query, "obfs", &obfs);
+    }
+    let look = f.str("look").to_ascii_lowercase();
+    if !look.is_empty() && look != "none" {
+        set(&mut query, "look", &look);
+        set_if(&mut query, "sni", f.str("sni"));
+    }
+    set_if(&mut query, "hello", f.str("hello"));
+    let password = f.str("password");
+    let user = (!password.is_empty()).then(|| user_text(&password, None));
+    share_url("tsubasa", user, &host_port(f), &query, &f.str("name"))
 }

@@ -952,3 +952,35 @@ fn a_colon_in_the_credentials_of_a_proxy_link_is_kept() {
         &[("username", "a:b"), ("password", "c:d")],
     );
 }
+
+#[test]
+fn tsubasa_links_read_back() {
+    check(
+        json!({"name": "ts quic", "type": "tsubasa", "server": "t.example", "port": 443,
+            "password": "p@ss:word", "look": "quic", "sni": "cdn.example", "hello": "browser"}),
+        "tsubasa://p%40ss%3Aword@t.example:443?",
+        &[
+            ("name", "ts quic"),
+            ("server", "t.example"),
+            ("port", "443"),
+            ("password", "p@ss:word"),
+            ("look", "quic"),
+            ("sni", "cdn.example"),
+            ("hello", "browser"),
+            ("udp", "true"),
+        ],
+    );
+    check(
+        json!({"name": "ts obfs", "type": "tsubasa", "server": "2001:db8::1", "port": 9000,
+            "password": "secret", "obfs": "tls"}),
+        "tsubasa://secret@[2001:db8::1]:9000?",
+        &[
+            ("name", "ts obfs"),
+            ("server", "2001:db8::1"),
+            ("port", "9000"),
+            ("password", "secret"),
+            ("obfs", "tls"),
+            ("look", "<nil>"),
+        ],
+    );
+}

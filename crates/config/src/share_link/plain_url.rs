@@ -84,3 +84,49 @@ pub(super) fn naive(
     }
     out.push(map);
 }
+
+pub(super) fn tsubasa(line: &str, names: &mut HashMap<String, u32>, out: &mut Vec<Map>) {
+    let Some(link) = Link::parse(line) else {
+        return;
+    };
+    if link.host.is_empty() || link.port.is_empty() {
+        return;
+    }
+    let password = match link.password.as_deref() {
+        Some(suffix) => format!("{}:{suffix}", link.username()),
+        None => link.username().to_string(),
+    };
+    let mut map = into_map(json!({
+        "name": unique_name(names, &remarks(&link, &link.port)),
+        "type": "tsubasa",
+        "server": link.host,
+        "port": link.port,
+        "password": password,
+        "udp": true,
+    }));
+    let transport = link.get("transport").to_ascii_lowercase();
+    let look = link.get("look").to_ascii_lowercase();
+    let (transport, look) = if transport == "tcp" {
+        (
+            "udp".to_string(),
+            if look == "tls" {
+                "quic".to_string()
+            } else {
+                look
+            },
+        )
+    } else {
+        (transport, look)
+    };
+    insert_text(&mut map, "transport", &transport);
+    insert_text(&mut map, "obfs", &link.get("obfs").to_ascii_lowercase());
+    insert_text(&mut map, "look", &look);
+    if !look.is_empty() {
+        insert_text(&mut map, "sni", link.get("sni"));
+    }
+    insert_text(&mut map, "hello", &link.get("hello").to_ascii_lowercase());
+    insert_text(&mut map, "via", link.get("via"));
+    insert_text(&mut map, "ip", link.get("ip"));
+    insert_text(&mut map, "also", link.get("also"));
+    out.push(map);
+}

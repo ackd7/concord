@@ -254,3 +254,35 @@
 | `proxy::wireguard::tunnel::IDLE_TICK` | 90 s | C | A tunnel is retired after two quiet ticks, idle at least 180 s = wireguard-go RejectAfterTime (`device/constants.go:22`): past that, reusing the tunnel needs a new handshake anyway, so retiring sooner only adds handshakes. sing-box keeps the device up (`transport/wireguard/endpoint.go:279-285`). |
 | `proxy::link::xhttp_quic::IDLE_TIMEOUT` | 300 s | B | mihomo Alpha `d46a8e8b` `transport/xhttp/client.go:27,171` ConnIdleTimeout. |
 | `proxy::link::xhttp_quic::KEEP_ALIVE` | 10 s | B | mihomo Alpha `d46a8e8b` `transport/xhttp/client.go:30,160-166` QuicgoH3KeepAlivePeriod; disabled for negative input, positive input capped at local idle/2; metacubex/quic-go `2548683b76f4` `connection.go:2432-2436` instead uses negotiated idle/2 (Quinn exposes neither a getter nor a post-connect keepalive setter). |
+| `proxy::tsubasa::driver::ACK_DELAY` | 5 ms | B | tsubasa `fbb9523e` `link/fields.go:102` (`rideFor = 5 * time.Millisecond`); matches upstream ACK coalescing wait. |
+| `proxy::tsubasa::driver::CTRL_FRAME_ESTIMATE` | 22 | O | Conservative byte budget for packing one `MAXDATA` or `RESET` control frame (`crates/proxy/src/tsubasa/driver.rs:689`): 1 type byte + two up-to-10-byte LEB128 varints. |
+| `proxy::tsubasa::driver::DATAGRAM_PKT_OVERHEAD` | 15 | O | Conservative header budget for one UDP datagram packet (`crates/proxy/src/tsubasa/driver.rs:633`): 1 prefix byte + 4-byte token + up-to-10-byte stream id varint. |
+| `proxy::tsubasa::driver::FIELDS_ROOM` | 48 | O | Headroom reserved for trailing tunnel ACK/seen fields (`crates/proxy/src/tsubasa/driver.rs:570`): covers a 37-byte full report plus 2-byte tag/len and 2-byte total length. |
+| `proxy::tsubasa::driver::IDLE_TIMEOUT` | 120 s | B | tsubasa `fbb9523e` `relay/streams.go:42` (`streamIdle = 2 * time.Minute`); closes idle sessions with no open streams after 2 minutes without peer traffic. |
+| `proxy::tsubasa::driver::MEMBER_RESERVE` | 8 | O | Tail room reserved for the stripe `MEMBER` frame appended to every outbound own packet (`crates/proxy/src/tsubasa/driver.rs:677`). |
+| `proxy::tsubasa::driver::MIN_STREAM_PAYLOAD` | 256 | B | tsubasa `fbb9523e` `internal/stream/conn.go:233` (`minPacketBytes = 256`); lower clamp on stream packet payload size so control and open frames always fit. |
+| `proxy::tsubasa::driver::PTO_BASE` | 250 ms | B | tsubasa `fbb9523e` `link/reach.go:56` (`reachSoon = 250 * time.Millisecond`); initial probe timeout before emitting stripe repairs when tallies stall. |
+| `proxy::tsubasa::driver::PTO_MAX` | 2 s | B | tsubasa `fbb9523e` `link/fates.go:28` (`fatesKeep = 2 * time.Second`) and `relay/relay.go:355`; upper bound on backed-off probe timeout. |
+| `proxy::tsubasa::driver::PTO_SHIFT_MAX` | 4 | O | Cap on exponential PTO backoff doubling steps (`crates/proxy/src/tsubasa/driver.rs:219`) so `1 << shift` never overflows and reaches `PTO_MAX`. |
+| `proxy::tsubasa::driver::RECV_BUF_SIZE` | 65536 | A | RFC 768 maximum IP/UDP datagram payload size (64 KiB) for the driver socket receive buffer (`crates/proxy/src/tsubasa/driver.rs:133`). |
+| `proxy::tsubasa::driver::REPORT_INTERVAL_DEFAULT` | 250 ms | B | tsubasa `fbb9523e` `link/paths.go:69` (`ReportEvery = 250 * time.Millisecond`); default tunnel ACK report interval before peer `FIELD_EVERY`. |
+| `proxy::tsubasa::driver::SETTLE_WAIT` | 20 ms | B | tsubasa `fbb9523e` `link/paths.go:109` (`lateAtLeast = 20 * time.Millisecond`); receive stripe settle wait before advancing settled progress in `TALLY`. |
+| `proxy::tsubasa::driver::STREAM_FRAME_HDR_ESTIMATE` | 24 | O | Conservative header budget for one `STREAM` frame (`crates/proxy/src/tsubasa/driver.rs:737`): type + flags + id/offset/length varints. |
+| `proxy::tsubasa::driver::STREAM_FRAME_TAIL_MIN` | 32 | O | Minimum remaining packet space before stopping multi-stream coalescing (`crates/proxy/src/tsubasa/driver.rs:758`). |
+| `proxy::tsubasa::handshake::HANDSHAKE_BUF_SIZE` | 4096 | O | Receive buffer for handshake datagrams (`crates/proxy/src/tsubasa/handshake.rs:117`), well above the 1250-byte QUIC Initial and 280-byte plain hello sizes. |
+| `proxy::tsubasa::handshake::HANDSHAKE_RETRY_MAX` | 2 s | B | tsubasa `fbb9523e` `relay/byname.go:34` (`askedFor = 2 * time.Second`); maximum handshake retransmission backoff. |
+| `proxy::tsubasa::handshake::HANDSHAKE_RETRY_PLAIN` | 250 ms | B | tsubasa `fbb9523e` `relay/relay.go:2927` (`handshakeRetry = 250 * time.Millisecond`); initial retransmission interval for plain/obfs hello and PQ KEM ticks. |
+| `proxy::tsubasa::handshake::HANDSHAKE_RETRY_QUIC` | 300 ms | B | tsubasa `fbb9523e` `relay/look.go:71` (`lookResend = 300 * time.Millisecond`); initial retransmission interval for QUIC look ClientHello flight. |
+| `proxy::tsubasa::handshake::HANDSHAKE_TIMEOUT` | 5 s | B | tsubasa `fbb9523e` `relay/relay.go:2926` (`handshakeTimeout = 5 * time.Second`); bounds the client handshake wait. |
+| `proxy::tsubasa::io::MAX_DG_QUEUE` | 256 | O | Per-stream inbound UDP datagram queue bound (`crates/proxy/src/tsubasa/io.rs:19`) to prevent unbounded memory growth if a consumer stops reading. |
+| `proxy::tsubasa::io::SEND_BUF_LIMIT` | 262144 | O | Per-stream write buffer back-pressure limit of 256 KiB (`crates/proxy/src/tsubasa/io.rs:18`) before returning `Poll::Pending`. |
+| `proxy::tsubasa::stream_conn::CONN_WINDOW` | 33554432 | B | tsubasa `fbb9523e` `internal/stream/conn.go:254` (`defaultConnWindow = 32 << 20`); connection-level stream flow-control window. |
+| `proxy::tsubasa::stream_conn::DEFAULT_KEEPALIVE_PLAIN` | 15 | B | tsubasa `fbb9523e` `relay/middle.go:42` (`middleKeepalive = 15 * time.Second`); default keepalive interval in seconds for plain/obfs UDP tunnels. |
+| `proxy::tsubasa::stream_conn::DEFAULT_KEEPALIVE_QUIC` | 27 | B | tsubasa `fbb9523e` `relay/rest.go:38` (`flowSays = 27 * time.Second`); default keepalive interval in seconds for QUIC look tunnels. |
+| `proxy::tsubasa::stream_conn::DEFAULT_MTU_PLAIN` | 1452 | B | tsubasa `fbb9523e` `relay/relay_test.go:59` (`MaxWire: 1452`); default wire packet budget (1500 Ethernet MTU minus 48 IPv6+UDP headers). |
+| `proxy::tsubasa::stream_conn::MAX_DG_OUT` | 64 | O | Outbound UDP datagram queue cap (`crates/proxy/src/tsubasa/stream_conn.rs:24`) matching one UDP drain batch (`crates/tunnel/src/udp/batch.rs:11`). |
+| `proxy::tsubasa::stream_conn::STREAM_WINDOW` | 8388608 | B | tsubasa `fbb9523e` `internal/stream/conn.go:253` (`defaultStreamWindow = 8 << 20`); per-stream receive flow-control window. |
+| `proxy::tsubasa::stripe::MAX_RECV_SETS` | 512 | B | tsubasa `fbb9523e` `internal/stream/tally.go:36` (`lateSpan = 512`); receiver cap on simultaneously tracked FEC stripes. |
+| `proxy::tsubasa::stripe::MAX_STRIPE_SPAN` | `4 * (STRIPE_MAX as u64)` | B | tsubasa `fbb9523e` `internal/stream/stripe.go:64` (`maxStripeSpan = 4 * stripeMax`); maximum packet-number span of one outbound FEC stripe. |
+| `proxy::tsubasa::stripe::SEND_STRIPE_MAX` | 64 | B | tsubasa `fbb9523e` `internal/stream/stripe.go:59` (`stripeMin = 64`); source packets grouped into one outbound FEC stripe. |
+

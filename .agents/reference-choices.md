@@ -61,6 +61,7 @@ commit. xtask's
   `TRANSITION_BYTES`, `STATE_ID_BYTES`, `DELEGATE_NFA_SIZE_LIMIT`) and `crates/rules/src/runs/url.rs`
   (`single_set_nfa_limit`, `URL_SET_HYBRID_CACHE`, `URL_SET_BUILDER_STATE_BYTES`) against the new Thompson NFA
   `Builder::memory_usage()`, `meta::Config::get_nfa_size_limit()`, and `hybrid::dfa::minimum_cache_capacity()`.
+- tsubasa `fbb9523e` (`AFK-in-RL/tsubasa`), the Tsubasa v2 protocol reference (`PROTOCOL.md`, `crypto/`, `link/`, `relay/`, `subscribe/`, `internal/stream/`, `internal/mimic/`, `internal/obfs/`, `internal/fec/`).
 - dlclark/regexp2 `v1.12.0`, which mihomo `d46a8e8b` pins (`go.mod:8`): the syntax of `DOMAIN-REGEX`,
   `PROCESS-NAME-REGEX`, `PROCESS-PATH-REGEX` and provider and group filters.
 - apernet/hysteria `master` (`7040c167`), the Hysteria 2 server's own defaults where Concord's QUIC servers need a

@@ -32,6 +32,7 @@ pub enum ProxyKind {
     Naive(Box<NaiveOpts>),
     TrustTunnel(Box<TrustTunnelOpts>),
     EasyTier(Box<EasyTierOpts>),
+    Tsubasa(Box<TsubasaOpts>),
 }
 
 impl ProxyKind {
@@ -64,6 +65,7 @@ impl ProxyKind {
             ProxyKind::Naive(_) => OutboundKind::Naive,
             ProxyKind::TrustTunnel(_) => OutboundKind::TrustTunnel,
             ProxyKind::EasyTier(_) => OutboundKind::EasyTier,
+            ProxyKind::Tsubasa(_) => OutboundKind::Tsubasa,
         }
     }
 
@@ -95,6 +97,7 @@ impl ProxyKind {
             ProxyKind::Naive(_) => "naive",
             ProxyKind::TrustTunnel(_) => "trusttunnel",
             ProxyKind::EasyTier(_) => "easytier",
+            ProxyKind::Tsubasa(_) => "tsubasa",
         }
     }
 
@@ -128,6 +131,7 @@ impl ProxyKind {
             ProxyKind::ShadowQuic(o) => Some((&o.server, o.port)),
             ProxyKind::Naive(o) => Some((&o.server, o.port)),
             ProxyKind::TrustTunnel(o) => Some((&o.server, o.port)),
+            ProxyKind::Tsubasa(o) => Some((&o.server, o.port)),
         }
     }
 }

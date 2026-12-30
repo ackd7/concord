@@ -1590,6 +1590,31 @@ proxies:
     min-streams: 0
     max-streams: 0
 
+  # --- Tsubasa ---
+
+  - name: tsubasa
+    type: tsubasa
+    server: server.example.com
+    port: 15300
+    password: password
+    udp: true
+    # Wire transport: udp (default).
+    transport: udp
+    # Outer obfuscation: none (default), plain, or tls. Cannot be combined with `look`.
+    obfs: none
+    # Disguise the wire as a browser QUIC handshake and short headers: "" (default) or quic.
+    look: ""
+    # Server name sent in the QUIC look ClientHello (also accepted as `look-name`).
+    sni: ""
+    # Set to "browser" for servers >= 312.25 to use an independent X25519 key share.
+    hello: ""
+    # Keepalive interval in seconds (0 uses the protocol default: 15, or 27 with look: quic).
+    keepalive: 0
+    # Max wire UDP payload in bytes (0 uses 1452, or 1250 with look: quic).
+    mtu: 0
+    # Post-quantum ML-KEM-768 key exchange (true by default).
+    pq: true
+
   # --- EasyTier ---
 
   # Joins an EasyTier network. Limits: see compatibility.md#partial-support.

@@ -13,6 +13,7 @@ mod masque;
 mod naive;
 mod transport;
 mod trusttunnel;
+mod tsubasa;
 use self::transport::{shadow_tls_opts, smux_opts, transport};
 mod wireguard;
 use self::wireguard::parse_wireguard;
@@ -62,6 +63,7 @@ pub const T1_PROXY_TYPES: &[&str] = &[
     "naive",
     "easytier",
     "trusttunnel",
+    "tsubasa",
 ];
 pub const T2_PROXY_TYPES: &[&str] = &["tailscale", "zerotier", "sudoku"];
 
@@ -257,6 +259,7 @@ fn parse_typed(
         "naive" => ProxyKind::Naive(Box::new(naive::parse(f)?)),
         "trusttunnel" => ProxyKind::TrustTunnel(Box::new(trusttunnel::parse(f)?)),
         "easytier" => ProxyKind::EasyTier(Box::new(easytier::parse(f)?)),
+        "tsubasa" => ProxyKind::Tsubasa(Box::new(tsubasa::parse(f)?)),
         _ => return quarantine(format!("unknown proxy type '{type_name}'")),
     };
     Ok((kind, common, smux))

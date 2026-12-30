@@ -687,6 +687,35 @@ pub struct ShadowQuicOpts {
     pub max_open_streams: u32,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TsubasaObfs {
+    #[default]
+    None,
+    Plain,
+    Tls,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TsubasaLook {
+    #[default]
+    None,
+    Quic,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct TsubasaOpts {
+    pub server: String,
+    pub port: u16,
+    pub password: String,
+    pub obfs: TsubasaObfs,
+    pub look: TsubasaLook,
+    pub sni: String,
+    pub hello_browser: bool,
+    pub keepalive: u32,
+    pub mtu: u16,
+    pub pq: bool,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RematchOpts {
     pub target_rematch_name: Option<String>,
@@ -734,7 +763,8 @@ impl ProxyDef {
             | ProxyKind::ShadowQuic(_)
             | ProxyKind::Naive(_)
             | ProxyKind::TrustTunnel(_)
-            | ProxyKind::EasyTier(_) => true,
+            | ProxyKind::EasyTier(_)
+            | ProxyKind::Tsubasa(_) => true,
         }
     }
 }

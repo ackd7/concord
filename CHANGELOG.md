@@ -68,6 +68,9 @@
 
 ### Features
 
+- `tsubasa` nodes and `tsubasa://` share links carry multiplexed TCP streams and UDP datagrams over Tsubasa v2 UDP
+  tunnels, supporting plain, `obfs` (`plain` and `tls`), `look: quic` (including `hello: browser`), post-quantum
+  ML-KEM-768 key exchange, and stripe FEC.
 - `smart` groups move a site only when connections through its member wait clearly longer than through another, judge
   HTTP/3 apart from TCP, give up sooner on a member that does not answer, and keep what they learned for each network
   in `smart.cache` across restarts.

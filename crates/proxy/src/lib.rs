@@ -44,6 +44,7 @@ pub mod stack;
 mod tlsmap;
 mod trojan;
 mod trusttunnel;
+mod tsubasa;
 mod tuic;
 mod uot;
 mod util;

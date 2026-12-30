@@ -540,7 +540,8 @@
       "gost-relay",
       "naive",
       "easytier",
-      "trusttunnel"
+      "trusttunnel",
+      "tsubasa"
     ],
     "t2": [
       "tailscale",
