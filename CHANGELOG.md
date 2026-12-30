@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.2
+
 ### Compatibility changes
 
 - Recipes are gone. Concord rejects a config file with a `compose` key, and `concord run --compose` is an unknown
