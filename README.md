@@ -1,11 +1,14 @@
 # Concord
 
+English | [简体中文](README.zh-CN.md)
+
 Concord is a proxy core written in Rust. It reads Clash profiles, routes connections by rules through proxy groups to
 an outbound protocol, and runs either on its own or inside an application over a control API. Across its published
 benchmarks against the Go cores mihomo and `sing-box`, it averages 16% more throughput, 31% less CPU for the same work
 and 56% less memory; the worst single result among those three is 19.6% more CPU per GB than `sing-box`, on SOCKS5
 UDP over TUN in a Windows virtual machine (see [Performance](#performance)). It also includes capabilities mihomo does
-not ship, notably HTTPS interception (MITM) with Surge, Loon, Quantumult X and Stash modules, and a NaiveProxy outbound.
+not ship, notably HTTPS interception (MITM) with Surge, Loon, Quantumult X and Stash modules, NaiveProxy and Tsubasa v2
+outbounds.
 
 ## Highlights
 
@@ -18,14 +21,43 @@ not ship, notably HTTPS interception (MITM) with Surge, Loon, Quantumult X and S
   of Surge `.sgmodule`, Loon plugins, Quantumult X snippets and Stash `.stoverride`.
 - **Broad protocol coverage and server inbounds.** Outbounds: Shadowsocks, ShadowsocksR, VMess, VLESS with REALITY,
   Trojan, AnyTLS, Snell (up to v6), Hysteria, Hysteria2, TUIC, ShadowQUIC, mieru, WireGuard (with AmneziaWG options),
-  OpenVPN, MASQUE, Tailscale, EasyTier, NaiveProxy *(not in mihomo)*, TrustTunnel, Gost relay, SSH, SOCKS5 and HTTP; over
-  WebSocket, gRPC, HTTP/2, HTTPUpgrade, xhttp, ShadowTLS, JLS, gost-plugin and sing-mux; with ECH and browser TLS fingerprints. The same
-  executable also runs protocol server inbounds (`listeners` for Shadowsocks, VMess, VLESS with Vision, Trojan, AnyTLS,
-  TUIC, Hysteria2 with masquerade, TrustTunnel, MASQUE CONNECT-IP, ShadowTLS v1–v3, sing-mux and Mux.Cool).
+  OpenVPN, MASQUE, Tailscale, EasyTier, NaiveProxy *(not in mihomo)*, Tsubasa v2 *(not in mihomo)*, TrustTunnel,
+  Gost relay, SSH, SOCKS5 and HTTP; over WebSocket, gRPC, HTTP/2, HTTPUpgrade, xhttp, ShadowTLS, JLS, gost-plugin and
+  sing-mux; with ECH and browser TLS fingerprints. The same executable also runs protocol server inbounds (`listeners`
+  for Shadowsocks, VMess, VLESS with Vision, Trojan, AnyTLS, TUIC, Hysteria2 with masquerade, TrustTunnel,
+  MASQUE CONNECT-IP, ShadowTLS v1–v3, sing-mux and Mux.Cool).
 - **Built-in TUN.** A single native Rust userspace TCP/IP stack (CUBIC, Reno and BBR) on macOS, Linux, Windows and
   Android, beside mixed, HTTP, SOCKS, redirect and TProxy listeners.
 - **Control and embedding API.** JSON-RPC 2.0 with live streams, described by [`schema/api.json`](schema/api.json), and
   the Clash REST API for dashboards such as metacubexd, zashboard and yacd.
+
+## Tsubasa Outbound
+
+This fork adds native outbound support for [Tsubasa v2](https://github.com/AFK-in-RL/tsubasa) (`type: tsubasa`) and
+`tsubasa://` share links over UDP tunnels with multiplexed reliable TCP streams and UDP datagrams (the Tsubasa server
+must run with `-streams` enabled).
+
+Supported features:
+- Argon2id PSK derivation, X25519 + AES-256-GCM sessions with short headers (`Cap312`) and an 8128-packet replay window
+- Post-quantum ML-KEM-768 key exchange (`pq: true` by default) and GF(256) stripe FEC recovery
+- Outer obfuscation (`obfs: plain` or `obfs: tls`) and QUIC disguise (`look: quic`, including `hello: browser`)
+- `tsubasa://` URI subscription decoding and export, plus `dialer-proxy` chaining
+
+```yaml
+proxies:
+  - name: tsubasa-quic
+    type: tsubasa
+    server: server.example.com
+    port: 443
+    password: your-password
+    look: quic
+    sni: www.example.com
+    hello: browser
+    udp: true
+```
+
+See [docs/config.yaml](docs/config.yaml) for all `tsubasa` options (`transport`, `obfs`, `look`, `sni`, `hello`,
+`keepalive`, `mtu`, `pq`).
 
 ## Performance
 
@@ -60,7 +92,7 @@ phone's link-bound rates are left out. Figures, method and
 
 ## Download And Verify
 
-From [Releases](https://github.com/concord-net/concord/releases), download `SHA256SUMS` and the build for your system
+From [Releases](https://github.com/ackd7/concord/releases), download `SHA256SUMS` and the build for your system
 and CPU (x86_64 or aarch64). Each build comes as the executable on its own, and as an archive that adds the license
 notices. Choose `linux-gnu` for glibc or `linux-musl` for musl. macOS builds require macOS 13 or later. The binaries
 are unsigned and macOS builds are not notarized. A rebuild number in the release tag uses a dot in the file names: for
@@ -78,7 +110,7 @@ runs; remove the quarantine before that with `xattr -d com.apple.quarantine <fil
 ## Build And Run
 
 ```sh
-git clone https://github.com/concord-net/concord
+git clone https://github.com/ackd7/concord
 cd concord
 cargo build --release -p concord-desktop
 target/release/concord run -c config.yaml
@@ -106,4 +138,5 @@ through the JSON-RPC API. [FlClash](https://github.com/chen08209/FlClash) is bui
 ## License
 
 GPL-3.0-or-later; see [LICENSE](LICENSE). Code and designs taken from other projects are listed in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Upstream repository:
+[concord-net/concord](https://github.com/concord-net/concord).
