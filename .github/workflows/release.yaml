@@ -9,9 +9,19 @@ on:
         description: Product version (X.Y.Z)
         type: string
         required: true
+      publish_tag:
+        description: Existing release tag (e.g. v0.1.2) to upload archives and SHA256SUMS to
+        type: string
+        required: false
+        default: ''
+      artifact_run_id:
+        description: Existing workflow run ID to reuse archive-* artifacts from (skips build)
+        type: string
+        required: false
+        default: ''
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.artifact_run_id != '' && 'publish' || 'build' }}
   cancel-in-progress: false
 
 permissions:
@@ -19,6 +29,7 @@ permissions:
 
 jobs:
   build:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.artifact_run_id == '' }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -159,6 +170,7 @@ jobs:
           if-no-files-found: error
 
   checksums:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.artifact_run_id == '' }}
     needs: build
     runs-on: ubuntu-latest
     steps:
@@ -196,3 +208,37 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I tool/publish.py
+
+  publish-dispatch:
+    if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.publish_tag != '' && (inputs.artifact_run_id != '' || needs.checksums.result == 'success') }}
+    needs: [checksums]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Download release archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.artifact_run_id || github.run_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p raw release-assets
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'archive-*' --dir raw
+          find raw -type f -name 'concord-*' -exec mv -f -t release-assets -- {} +
+          cd release-assets
+          shopt -s nullglob
+          mapfile -t files < <(printf '%s\n' concord-* | LC_ALL=C sort)
+          test "${#files[@]}" -gt 0
+          sha256sum "${files[@]}" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          ls -lh
+
+      - name: Upload assets to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.publish_tag }}
+        run: |
+          set -euo pipefail
+          cd release-assets
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber concord-* SHA256SUMS
